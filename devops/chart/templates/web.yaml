@@ -1,0 +1,36 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: web
+spec:
+  replicas: {{ .Values.webReplicas }}
+  selector:
+    matchLabels: {app: web}
+  template:
+    metadata:
+      labels: {app: web}
+    spec:
+      automountServiceAccountToken: false
+      containers:
+        - name: web
+          image: {{ .Values.webImage | quote }}
+          imagePullPolicy: IfNotPresent
+          ports:
+            - {name: http, containerPort: 8080}
+          readinessProbe:
+            httpGet: {path: /index.html, port: http}
+          volumeMounts:
+            - {name: media, mountPath: /srv/media, readOnly: true}
+      volumes:
+        - name: media
+          persistentVolumeClaim: {claimName: media}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: web
+spec:
+  type: {{ .Values.webServiceType }}
+  selector: {app: web}
+  ports:
+    - {port: 80, targetPort: http}
