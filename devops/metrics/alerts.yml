@@ -1,0 +1,8 @@
+groups:
+  - name: fieldbook
+    rules:
+      - alert: FieldbookApiUnavailable
+        expr: up{job="fieldbook"} == 0
+        for: 30s
+        annotations:
+          summary: Prometheus has been unable to reach the Fieldbook API for 30 seconds.

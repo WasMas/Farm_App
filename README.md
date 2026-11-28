@@ -4,6 +4,14 @@ A working farm journal, built with **Django 6.1.2 + DRF + PostgreSQL** and
 **Flutter 3.47.6 / Dart 3.13.5**. Olive, soil, wheat and warm paper; bundled Lora
 and DM Sans typography; a field illustration drawn in Flutter.
 
+## Present Fieldbook with Kubernetes
+
+[Live demo with commands and talking points](devops/README.md) ·
+[First-time cluster setup](devops/SETUP.md)
+
+Create a farm through the deployed API, replace the database pod, then find
+the same request in Grafana and Kibana. The demo uses its own PostgreSQL database.
+
 ## First-month MVP
 
 - Registration, JWT login/refresh/logout, protected navigation and secure token storage.
