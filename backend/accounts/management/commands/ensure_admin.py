@@ -22,7 +22,7 @@ class Command(BaseCommand):
         email = os.getenv('INITIAL_ADMIN_EMAIL', '').strip()
         password = os.getenv('INITIAL_ADMIN_PASSWORD', '')
         if not all([username, email, password]):
-            raise CommandError('Set INITIAL_ADMIN_USERNAME, INITIAL_ADMIN_EMAIL and INITIAL_ADMIN_PASSWORD in .env.')
+            raise CommandError('Set INITIAL_ADMIN_USERNAME, INITIAL_ADMIN_EMAIL and INITIAL_ADMIN_PASSWORD.')
         if User.objects.filter(Q(username=username) | Q(email=email)).exists():
             raise CommandError('The configured identity already belongs to an account. Choose another initial admin identity.')
         try:
@@ -30,4 +30,4 @@ class Command(BaseCommand):
         except ValidationError as exc:
             raise CommandError('; '.join(exc.messages)) from exc
         User.objects.create_superuser(username=username, email=email, password=password, role=User.Role.ADMIN)
-        self.stdout.write(self.style.SUCCESS('Initial administrator created. Credentials remain in your local .env.'))
+        self.stdout.write(self.style.SUCCESS('Initial administrator created.'))

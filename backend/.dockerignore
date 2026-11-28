@@ -1,0 +1,6 @@
+.env*
+**/__pycache__
+media
+staticfiles
+DEMO_ACCOUNTS.txt
+*.log

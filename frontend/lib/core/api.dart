@@ -38,7 +38,9 @@ Dio createDio(
   void Function()? onExpired,
 }) {
   final options = BaseOptions(
-    baseUrl: baseUrl,
+    baseUrl: baseUrl.startsWith('/')
+        ? Uri.base.resolve(baseUrl).toString()
+        : baseUrl,
     connectTimeout: const Duration(seconds: 10),
     receiveTimeout: const Duration(seconds: 15),
     headers: {'Content-Type': 'application/json'},
