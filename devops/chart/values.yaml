@@ -1,0 +1,5 @@
+apiImage: fieldbook-api:demo-v1
+webImage: fieldbook-web:demo-v1
+postgresImage: postgres:17.9-alpine
+webReplicas: 1
+webServiceType: ClusterIP

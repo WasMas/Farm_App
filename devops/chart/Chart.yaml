@@ -1,0 +1,5 @@
+apiVersion: v2
+name: fieldbook
+description: Fieldbook web client, Django API and PostgreSQL for single-node Minikube
+version: 0.1.0
+type: application
