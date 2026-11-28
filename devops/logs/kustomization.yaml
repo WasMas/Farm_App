@@ -1,0 +1,9 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: fieldbook
+resources: [filebeat.yaml, logstash.yaml, elasticsearch.yaml, kibana.yaml]
+configMapGenerator:
+  - name: filebeat-config
+    files: [filebeat.yml]
+  - name: logstash-pipeline
+    files: [fieldbook.conf]

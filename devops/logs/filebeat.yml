@@ -1,0 +1,12 @@
+filebeat.inputs:
+  - type: filestream
+    id: fieldbook-api-stdout
+    paths: ['/var/log/pods/fieldbook_api-*/api/*.log']
+    prospector.scanner.fingerprint.length: 64
+    parsers:
+      - container:
+          stream: stdout
+          format: cri
+    include_lines: ['^\{"event": "api_request"']
+output.logstash:
+  hosts: ['logstash:5044']

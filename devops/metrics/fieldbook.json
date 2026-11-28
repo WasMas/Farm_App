@@ -1,0 +1,25 @@
+{
+  "uid": "fieldbook",
+  "title": "Fieldbook API",
+  "schemaVersion": 39,
+  "time": {"from": "now-15m", "to": "now"},
+  "refresh": "5s",
+  "panels": [
+    {
+      "id": 1,
+      "title": "API scrape up (1 = reachable)",
+      "type": "stat",
+      "gridPos": {"x": 0, "y": 0, "w": 6, "h": 8},
+      "datasource": {"type": "prometheus", "uid": "farm-prom"},
+      "targets": [{"refId": "A", "expr": "up{job=\"fieldbook\"}", "instant": true}]
+    },
+    {
+      "id": 2,
+      "title": "Completed API requests since API startup",
+      "type": "timeseries",
+      "gridPos": {"x": 6, "y": 0, "w": 18, "h": 8},
+      "datasource": {"type": "prometheus", "uid": "farm-prom"},
+      "targets": [{"refId": "A", "expr": "sum by (method, status) (fieldbook_http_requests_total)", "legendFormat": "{{method}} {{status}}"}]
+    }
+  ]
+}

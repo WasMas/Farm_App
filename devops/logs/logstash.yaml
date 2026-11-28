@@ -1,0 +1,34 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: logstash
+spec:
+  replicas: 1
+  selector:
+    matchLabels: {app: logstash}
+  template:
+    metadata:
+      labels: {app: logstash}
+    spec:
+      automountServiceAccountToken: false
+      containers:
+        - name: logstash
+          image: docker.elastic.co/logstash/logstash:9.5.7
+          env:
+            - {name: LS_JAVA_OPTS, value: "-Xms256m -Xmx512m"}
+            - {name: PIPELINE_WORKERS, value: "1"}
+          readinessProbe:
+            tcpSocket: {port: 5044}
+          volumeMounts:
+            - {name: pipeline, mountPath: /usr/share/logstash/pipeline}
+      volumes:
+        - name: pipeline
+          configMap: {name: logstash-pipeline}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: logstash
+spec:
+  selector: {app: logstash}
+  ports: [{port: 5044}]
