@@ -1,0 +1,28 @@
+apiVersion: apps/v1
+kind: DaemonSet
+metadata:
+  name: filebeat
+spec:
+  selector:
+    matchLabels: {app: filebeat}
+  template:
+    metadata:
+      labels: {app: filebeat}
+    spec:
+      automountServiceAccountToken: false
+      containers:
+        - name: filebeat
+          image: docker.elastic.co/beats/filebeat:9.5.7
+          args: ["-e", "-c", "/etc/filebeat/filebeat.yml"]
+          securityContext: {runAsUser: 0, allowPrivilegeEscalation: false}
+          volumeMounts:
+            - {name: config, mountPath: /etc/filebeat, readOnly: true}
+            - {name: logs, mountPath: /var/log/pods, readOnly: true}
+            - {name: offsets, mountPath: /usr/share/filebeat/data}
+      volumes:
+        - name: config
+          configMap: {name: filebeat-config}
+        - name: logs
+          hostPath: {path: /var/log/pods, type: Directory}
+        - name: offsets
+          hostPath: {path: /var/lib/fieldbook-filebeat, type: DirectoryOrCreate}
