@@ -4,8 +4,6 @@ from io import BytesIO
 
 from activities.models import Activity
 from PIL import Image
-import torch
-from transformers import AutoImageProcessor, AutoModelForImageClassification
 
 
 MODEL_ID = 'LourivalGontijo/plantvillage-mobilenetv2'
@@ -17,6 +15,8 @@ _model = None
 def get_disease_model():
     global _processor, _model
     if _processor is None or _model is None:
+        from transformers import AutoImageProcessor, AutoModelForImageClassification
+
         _processor = AutoImageProcessor.from_pretrained(MODEL_ID)
         _model = AutoModelForImageClassification.from_pretrained(MODEL_ID)
         _model.eval()
@@ -53,6 +53,8 @@ def disease_prediction(data=None, image_bytes=None):
         image = Image.open(BytesIO(image_bytes)).convert('RGB')
     except Exception as exc:
         raise ValueError('The uploaded image is invalid or unsupported.') from exc
+
+    import torch
 
     processor, model = get_disease_model()
     inputs = processor(images=image, return_tensors='pt')
