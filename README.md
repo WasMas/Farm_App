@@ -1,74 +1,30 @@
 # Fieldbook
 
-A working farm journal, built with **Django 6.1.2 + DRF + PostgreSQL** and
-**Flutter 3.47.6 / Dart 3.13.5**. Olive, soil, wheat and warm paper; bundled Lora
-and DM Sans typography; a field illustration drawn in Flutter.
+Fieldbook is a farm journal for owners and field workers. A planting has its own history, from the day it goes into the ground to the last harvest. The team can see what was planted, who watered it, which treatments were applied and how much the field produced.
 
-## Present Fieldbook with Kubernetes
+The app is built with Flutter and Dart, backed by a Django REST Framework API and PostgreSQL. Owners manage farms, fields and plantings, and workers record activities on their assigned fields. The dashboard brings together water use, harvest totals and recent work. Farms with coordinates can also connect to Open-Meteo for local weather.
 
-[Live demo with commands and talking points](devops/README.md) ·
-[First-time cluster setup](devops/SETUP.md)
+## Crop health and harvest planning
 
-Create a farm through the deployed API, replace the database pod, then find
-the same request in Grafana and Kibana. The demo uses its own PostgreSQL database.
+- **Check a leaf photo.** Upload a photo of an affected leaf. The backend loads a MobileNetV2 model trained on PlantVillage through Hugging Face Transformers and runs it with PyTorch. If the best match scores below 85%, Fieldbook flags the result as uncertain and suggests taking another photo. [Model on Hugging Face](https://huggingface.co/LourivalGontijo/plantvillage-mobilenetv2)
+- **Estimate production and harvest timing.** Each planting gets a production range in kilograms. Once harvests have been recorded, the range runs from the total collected to 20% above it. Before the first harvest, the app uses a simple area-based estimate. The expected harvest date is a fixed 120 days after planting. Both figures are planning estimates calculated by rules. [Estimation code](backend/predictions/services.py)
+- **Review the next field task.** The crop calendar and activity history suggest when to check irrigation, fertilize or review a growth stage. With Gemini configured, Fieldbook uses the soil, recent work and available weather data to put the suggestion into words. Calendar-based suggestions also work without an API key.
+- **Ask a farming question.** The Gemini assistant supports follow-up questions and plant photos, so a worker can describe a symptom, attach a picture and continue the conversation. Set `GEMINI_API_KEY` in `backend/.env` to enable chat.
 
-## First-month MVP
+## Run locally
 
-- Registration, JWT login/refresh/logout, protected navigation and secure token storage.
-- Administrator, farmer and expert roles; Django groups; farm membership permissions.
-- Farm/field CRUD, coordinates, decimal hectares and combined-area validation.
-- Shared farm access: owner, manager, worker and viewer responsibilities.
-- Admin-managed crop catalogue; planting cycles, varieties, stages and completed seasons.
-- Irrigation, fertilization, treatments, observations and harvest records with dates/units.
-- Searchable activity history, protected historical relationships and admin audit records.
-- A dashboard calculated from stored records, with consistent water/harvest units.
-- Open-Meteo weather, optional encrypted customer keys, and `--` for unavailable values.
-- Responsive desktop/phone layouts and saved daylight/dark/device appearance.
+The commands below use PowerShell and assume PostgreSQL is running. The [Windows setup guide](SETUP.md) covers prerequisites and the first run.
 
-Disease/yield prediction, a chatbot, advanced expert review and offline sync are
-intentionally deferred. See [PROGRESS.md](PROGRESS.md) for actual verification
-results and platform limitations; [CHANGELOG.md](CHANGELOG.md) for milestones.
-
-## Start the backend
-
-Starting on a computer with no development tools installed? Follow
-[SETUP.md](SETUP.md) for the complete Windows installation and first-run guide.
-
-PostgreSQL must be running. The local `backend/.env` is already configured in
-this workspace with the database details supplied for the project. It is ignored
-by Git. For a fresh checkout, initialize it as follows:
+From the repository root, install the backend dependencies and initialize the local database. The initializer prompts for the PostgreSQL password and writes the local settings to `backend/.env`.
 
 ```powershell
 python -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r backend/requirements.txt
 .\.venv\Scripts\python.exe scripts/init_local.py
-```
-
-The initializer asks for the PostgreSQL password, generates random application
-and initial-admin secrets, and creates the database only if it is absent. To
-change the database username/host/name, edit `backend/.env` before running it.
-The committed `.env.example` contains names and placeholders, never credentials.
-
-```powershell
 .\.venv\Scripts\python.exe scripts/run_backend.py 127.0.0.1:8000
 ```
 
-Every startup applies migrations and invokes `ensure_admin` before starting
-Django. The command creates one administrator only when no active administrator
-exists. It validates the configured password, handles concurrent startup safely,
-and leaves existing accounts/passwords untouched. Identity conflicts require
-choosing another configured identity rather than silently promoting an account.
-
-The initial username/password are in `backend/.env` under `INITIAL_ADMIN_*`.
-Django Admin: **http://127.0.0.1:8000/admin/**. It manages accounts, roles,
-reference data and audit records. Public registration always creates a farmer.
-
-## Start Flutter
-
-A built preview may already be running at **http://127.0.0.1:8080/** in the
-current workspace, with Django on port 8000. Use that preview directly. For a
-new hot-reload session, stop the existing static server first, or use another
-web port and add its origin to `CORS_ALLOWED_ORIGINS`.
+In a second terminal, start the Flutter web app.
 
 ```powershell
 cd frontend
@@ -76,63 +32,27 @@ flutter pub get
 flutter run -d edge --web-port 8080
 ```
 
-Default API: `http://localhost:8000/api/`. CORS allows localhost/127.0.0.1 on port
-8080. If Flutter is not on PATH, call your SDK at
-`C:\Portable\Develop\Flutter-3.47.6\bin\flutter.bat`.
-Edge is installed on this computer. Chrome can also be used once installed.
+Use the initial administrator account to create a farm owner, then sign in to [Fieldbook](http://127.0.0.1:8080/) as that owner. Create a farm, add a field and start a planting. Record an irrigation or harvest, then open the journal to see the totals. Administrators can manage accounts and the crop catalogue in [Django Admin](http://127.0.0.1:8000/admin/) using the initial admin credentials in `backend/.env`.
 
-For an Android emulator:
+For an Android emulator, run the following from `frontend/`, replacing `<device-id>` with the ID from `flutter devices`.
 
 ```powershell
 flutter run -d <device-id> --dart-define=API_BASE_URL=http://10.0.2.2:8000/api/
 ```
 
-For a physical phone, start Django with `0.0.0.0:8000`, add the computer's LAN
-address to `DJANGO_ALLOWED_HOSTS` in `.env`, and pass that address through
-`API_BASE_URL`. Allow the development port on your private network if necessary.
-Android debug builds permit local HTTP; release builds should use an HTTPS API.
-For the web client on a phone, use HTTPS because browser secure storage requires
-a secure context (localhost is an exception).
+For a physical phone on the same network, start Django on `0.0.0.0:8000`, add the computer's LAN address to `DJANGO_ALLOWED_HOSTS` and use that address in `API_BASE_URL`.
 
-Native desktop: `flutter run -d windows` (or `macos`/`linux` on those systems).
-Windows currently needs Developer Mode/symlink support enabled; a native Windows
-build was attempted and stopped at that prerequisite. Visual Studio C++/ATL
-tools are also required by the storage plugin. iOS/macOS need their normal
-Apple build/signing tools. Linux needs the storage plugin's libsecret/jsoncpp
-development libraries. Those targets have source scaffolds, not verified release
-packages. No physical-device runtime test has been performed.
+## Kubernetes deployment
 
-An Android debug APK was built successfully at
-`frontend/build/app/outputs/flutter-apk/app-debug.apk`, configured for the emulator
-address above. Build artifacts are ignored by Git. For another address, rebuild:
+The repository includes a single-node Minikube deployment. Terraform creates the Kubernetes namespace and persistent volume claims for PostgreSQL and uploaded files. Ansible initializes the application credentials. Helm deploys the Flutter web app, Django API and database, with Traefik routing web and API traffic through the same host.
 
-```powershell
-flutter build apk --debug --dart-define=API_BASE_URL=http://YOUR-LAN-IP:8000/api/
-```
+Prometheus collects API metrics for Grafana dashboards and alerts. Filebeat sends request logs through Logstash to Elasticsearch so they can be searched in Kibana. The walkthrough follows a farm from its first API request through a database pod restart, then shows where to find the request in the logs.
 
-Kotlin incremental compilation is disabled in the Android project because this
-workspace is on D: and the Pub cache is on C:, which triggered a cross-drive
-path-cache failure during verification. This is a build-performance tradeoff.
-
-## First use
-
-1. Register a farmer or sign in with the initial administrator.
-2. Add a farm and its total area. Coordinates are optional until using weather.
-3. Add fields whose combined area fits the farm.
-4. Create a planting from the crop catalogue and allocate its field area.
-5. Record work and observations in **Day’s work**. A harvest is an actual event.
-6. Visit **The journal** for totals and recent history.
-7. Open **Weather → Weather settings → Connected**. Choose the public API
-   without a key, or customer mode with a customer key.
-
-Weather is disconnected initially. Missing coordinates, a missing required key,
-provider errors, and absent individual readings display `--`. A zero reading
-displays zero. Successful snapshots are cached for ten minutes; refresh fetches
-again. Keys are never returned to Flutter after saving.
+[Set up the cluster](devops/SETUP.md) · [Run the deployment walkthrough](devops/README.md)
 
 ## Tests
 
-From the repository root:
+Run the backend checks from the repository root.
 
 ```powershell
 .\.venv\Scripts\python.exe scripts/test_backend.py
@@ -157,48 +77,12 @@ flutter test
 Live API tests are skipped in the ordinary widget suite and run by the separate
 live runner. Provider connectivity is reported explicitly by the weather live
 test. Widget tests cover phone/desktop layouts, navigation, form validation,
-filtering, logout and preferences. They are separate from a browser/device test.
-The browser tool was unavailable in this environment, so no manual browser
-click-through is claimed.
+filtering, logout and preferences.
 
-To regenerate local visual previews using fixture data:
+## Project layout
 
-```powershell
-flutter test --dart-define=CAPTURE_PREVIEWS=true test/visual_preview_test.dart
-```
-
-Previews are saved under ignored `.local/previews/`. If the Windows PowerShell
-launcher fails in a restricted runner, the installed Flutter tool can also be
-invoked through Dart:
-
-```powershell
-& 'C:\Portable\Develop\Flutter-3.47.6\bin\cache\dart-sdk\bin\dart.exe' `
-  'C:\Portable\Develop\Flutter-3.47.6\bin\cache\flutter_tools.snapshot' analyze --no-pub
-```
-
-## Structure and diagrams
-
-```text
-backend/   config, accounts, farms, crops, activities, weather, dashboard, core
-frontend/  lib/core and lib/features/<feature>/{domain,data,presentation}
-scripts/   local initialization, startup, tests and font-source downloader
-docs/      architecture and corrected UML sources
-```
-
-Read [architecture.md](docs/architecture.md),
-[class-diagram.puml](docs/class-diagram.puml) and
-[use-cases.puml](docs/use-cases.puml). The UML sources describe the implemented
-MVP and can be rendered with PlantUML. Weather data comes from
-[Open-Meteo](https://open-meteo.com/en/docs); bundled font licenses are in
-`frontend/assets/fonts/`.
-
-## Git workflow
-
-`main` contains locally merged, tested features. Feature branches are retained:
-`feat/project-setup`, `feat/authentication`, `feat/farm-management`,
-`feat/crop-management`, `feat/activity-tracking`, `feat/weather`, `feat/dashboard`,
-and `feat/responsive-ui`. Conventional Commits were created during development.
-No GitHub remote was configured, so merges are local and no PRs were published.
-
-Local configuration, tokens, secrets, caches, virtual environments, generated
-registrants, build output and previews are excluded from Git.
+- [Backend](backend/) — Django apps for accounts, farms, crops, activities, weather, predictions, recommendations and chat.
+- [Frontend](frontend/) — Flutter screens and API clients.
+- [Deployment](devops/) — Terraform, Ansible, Helm, metrics and logging configuration.
+- [Scripts](scripts/) — local setup, startup and test helpers.
+- [Architecture notes and diagrams](docs/) — design notes and PlantUML sources.
