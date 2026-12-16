@@ -9,17 +9,96 @@
       "id": 1,
       "title": "API scrape up (1 = reachable)",
       "type": "stat",
-      "gridPos": {"x": 0, "y": 0, "w": 6, "h": 8},
+      "gridPos": {"x": 0, "y": 0, "w": 5, "h": 7},
       "datasource": {"type": "prometheus", "uid": "farm-prom"},
       "targets": [{"refId": "A", "expr": "up{job=\"fieldbook\"}", "instant": true}]
+    },
+    {
+      "id": 4,
+      "title": "Failed requests since API startup",
+      "description": "Counts 4xx client errors and 5xx server errors returned by Django. Resets when the API process restarts. A failed scrape shows no data.",
+      "type": "stat",
+      "gridPos": {"x": 5, "y": 0, "w": 5, "h": 7},
+      "datasource": {"type": "prometheus", "uid": "farm-prom"},
+      "targets": [{
+        "refId": "A",
+        "expr": "(sum(fieldbook_http_requests_total{job=\"fieldbook\",status=~\"[45]..\"}) or vector(0)) and on() (up{job=\"fieldbook\"} == 1)",
+        "instant": true,
+        "range": false
+      }],
+      "fieldConfig": {
+        "defaults": {
+          "decimals": 0,
+          "color": {"mode": "thresholds"},
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [{"color": "green", "value": null}, {"color": "red", "value": 1}]
+          }
+        },
+        "overrides": []
+      },
+      "options": {"colorMode": "value", "textMode": "value", "graphMode": "none"}
+    },
+    {
+      "id": 5,
+      "title": "Requests per second (1-minute average)",
+      "description": "Average completed API requests per second over the preceding minute, including error responses. Health checks are excluded.",
+      "type": "timeseries",
+      "gridPos": {"x": 10, "y": 0, "w": 14, "h": 7},
+      "datasource": {"type": "prometheus", "uid": "farm-prom"},
+      "targets": [{
+        "refId": "A",
+        "expr": "(sum(rate(fieldbook_http_requests_total{job=\"fieldbook\"}[1m])) or vector(0)) and on() (up{job=\"fieldbook\"} == 1)",
+        "legendFormat": "API traffic",
+        "instant": false,
+        "range": true
+      }],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "reqps",
+          "min": 0,
+          "decimals": 3,
+          "color": {"mode": "fixed", "fixedColor": "blue"},
+          "custom": {"lineWidth": 2, "fillOpacity": 12, "spanNulls": false}
+        },
+        "overrides": []
+      }
     },
     {
       "id": 2,
       "title": "Completed API requests since API startup",
       "type": "timeseries",
-      "gridPos": {"x": 6, "y": 0, "w": 18, "h": 8},
+      "gridPos": {"x": 0, "y": 7, "w": 14, "h": 10},
       "datasource": {"type": "prometheus", "uid": "farm-prom"},
       "targets": [{"refId": "A", "expr": "sum by (method, status) (fieldbook_http_requests_total)", "legendFormat": "{{method}} {{status}}"}]
+    },
+    {
+      "id": 3,
+      "title": "Requests by endpoint since API startup",
+      "description": "Each bar counts completed requests for one Django view across all methods and response codes. Health checks are excluded. Counts reset when the API process restarts.",
+      "type": "bargauge",
+      "gridPos": {"x": 14, "y": 7, "w": 10, "h": 10},
+      "datasource": {"type": "prometheus", "uid": "farm-prom"},
+      "targets": [{
+        "refId": "A",
+        "expr": "sum by (view) (fieldbook_http_requests_total)",
+        "legendFormat": "{{view}}",
+        "instant": true,
+        "range": false
+      }],
+      "fieldConfig": {
+        "defaults": {
+          "min": 0,
+          "decimals": 0,
+          "color": {"mode": "fixed", "fixedColor": "blue"}
+        },
+        "overrides": []
+      },
+      "options": {
+        "orientation": "horizontal",
+        "displayMode": "basic",
+        "reduceOptions": {"values": false, "calcs": ["lastNotNull"], "fields": ""}
+      }
     }
   ]
 }
